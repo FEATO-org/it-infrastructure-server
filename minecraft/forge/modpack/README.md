@@ -13,6 +13,14 @@
 3. 無効化は管理者が隔離環境で `/datapack disable "file/feato-yh-botanypots-compat.zip"` を試し、`/datapack list` と再起動後の状態を確認する。lock に残す限りファイルは再配置される。削除する場合は lock の行を削除し、次回起動時に記録と実体のハッシュが一致する管理対象だけ `.feato-content/retired-datapacks/` に退避される。変更済み・管理外・退避先重複は中止する。別のデータパックは削除しない。ワールド名変更時も旧ワールドの記録済みファイルを同様に退避する。
 4. ロールバックはサーバーを停止して変更後の Volume を別途保全し、旧 revision と適用前の整合した Volume バックアップを一緒に復元する。レシピ除去後の鉢の状態や保存データは未検証で、ZIP を削除するだけではワールドを元に戻せない。運用中の `/reload` や有効化操作は今回実施していない。
 
+## Create: Power Loader 2.0.3
+
+サーバー・クライアント共通の `manifest.json` に、Minecraft 1.20.1 / Forge 対応の Create: Power Loader 2.0.3（CurseForge [936020:6549987](https://www.curseforge.com/minecraft/mc-mods/create-power-loader/files/6549987)）を固定する。サーバーでは既存の Auto CurseForge が共通 manifest を使う。クライアントは更新後の Modpack に切り替えるか、既存環境に同じ固定版を追加する。
+
+公式 CDN から取得した JAR の ZIP 整合性と `META-INF/mods.toml` を確認した。必須依存は Minecraft `[1.20.1,1.21)`、Forge `[47,)`、Create `[6.0.0,)` で、いずれもクライアント・サーバー共通。現行の Minecraft 1.20.1、Forge 47.4.28、Create 6.0.8（CurseForge [328085:7178761](https://www.curseforge.com/minecraft/mc-mods/create/files/7178761)）で宣言範囲を満たす。
+
+チャンクローダーの利用上限や稼働条件には Mod のデフォルトを使用する。常時ロードされるチャンクや稼働し続ける設備が増えると、サーバー負荷が上がる可能性がある。Auto CurseForge 経由での取得、サーバー起動、クライアント接続、ゲーム内動作、Mod 間の実行時互換性、負荷および本番動作は未確認。
+
 ## 2026-11-27 Compact Machines・Compact Expansion
 
 Minecraft 1.20.1 / Forge 47.4.28 / Java 17 を維持し、クライアント・サーバー共通 manifest に次の Release を固定する。`modlist.html` は従来一覧のままで今回の追加を含まない。
