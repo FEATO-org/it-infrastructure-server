@@ -55,6 +55,10 @@ cloudflared 2026.11.2（リリース 11-23 13:10:20、イメージ 11-23 13:18:3
 
 > Forge の既存変更: SuperbWarfare Addon 1.0.1 (1580826:8793995) を共通 manifest から削除し、SBW 0.8.9.2 の新規ワールド向け地形破壊設定を追加。既存 Volume の手動適用、復旧と未検証事項は [手順](../minecraft/forge/modpack/README.md#superbwarfare-addon-削除と地形破壊設定) を参照。起動・ゲーム内動作・本番動作は未確認。
 
+> 2026-12-02: Forge 1.20.1 の共通 manifest に Create: Power Loader 2.0.3 ([936020:6549987](https://www.curseforge.com/minecraft/mc-mods/create-power-loader/files/6549987)) を追加。クライアントにも同じ固定版が必要。必須依存は現行の Minecraft 1.20.1、Forge 47.4.28、Create 6.0.8 で充足することを公式 CDN の JAR で静的確認した。常時ロードするチャンクや稼働設備が増えるとサーバー負荷が上がり得る。Auto CurseForge 取得・起動・接続・ゲーム内・本番動作と負荷は未確認。[Modpack の導入情報](../minecraft/forge/modpack/README.md#create-power-loader-203) を参照。
+
+> 2026-11-27: Forge 共通 manifest に Compact Machines 6.0.3 ([224218:6000230](https://www.curseforge.com/minecraft/mc-mods/compact-machines/files/6000230)) と Compact Expansion 1.3.2 ([895781:9122087](https://www.curseforge.com/minecraft/mc-mods/compact-expansion/files/9122087)) を追加。公式 CDN の JAR と依存範囲を確認。Auto CurseForge 取得・起動・接続・ゲーム内・本番動作は未確認。[適用・負荷・復旧手順](../minecraft/forge/modpack/README.md#2026-11-27-compact-machinescompact-expansion) を参照。
+
 > 2026-11-25: Forge 共通 manifest に Botany Pots Ore Planting 15.40.0 (872868:7755193)、Bookshelf 20.2.15 (228525:7612389)、Botany Pots 13.0.43 (353928:7612402)、Energy Meter 1.0.1 (532169:7676339) を追加。Minecraft 1.20.1 / Forge 対応表記、公式 CDN からの取得と JAR の必須依存範囲を確認。ARM64 の限定的な隔離新規ワールドで起動したが、他 Mod のエラーも記録した。取得元、依存、検証・復旧条件は [Modpack](../minecraft/forge/modpack/README.md#2026-11-25-botany-pots-系と-energy-meter-の追加) を参照。ゲーム内動作・接続・本番動作は未確認。
 
 
@@ -74,6 +78,12 @@ Proxyを4.2.0 build 30から、[PaperMC公式配布](https://papermc.io/download
 適用前にProxyを正常停止できる保守時間を確保し、`minecraft_proxy_data`（`/server` 全体。`velocity.toml`、Plugin JAR・設定・データ、`disabled-plugins`、RCON設定を含む）を一貫した状態で安全な保存先へバックアップする。Git管理の `/config` と `/plugins` の配布元・適用revisionも保存し、forwarding、Floodgate、RCON、LuckPermsの既存Secretと必要なDBバックアップを安全に保全する。秘密値やバックアップはGitへ入れない。新旧版の永続データ形式互換性は未確認。
 
 障害時はProxyを停止し、更新後Volumeを調査用に別途保全する。Composeの `VELOCITY_VERSION` / `VELOCITY_BUILD_ID` を `4.2.0` / `30` に戻し、必要に応じ更新前の `/server` バックアップと配布設定revisionを復元する。既存Secret・鍵は再生成せず同じものを使用し、設定同期で上書きされる配布元も復元対象に含める。旧版JARの取得可能性と設定・Plugin・RCON認証・Forge接続・UUID転送を確認してから復旧完了とする。番号の変更だけではVolume内の変更を戻せない。Paper復帰は別手順を使用する。
+
+### Forge データパック: Youkai's Homecoming × Botany Pots Compatibility
+
+- 版番号の記載なし。配布名 `yh_botanypots_compat_1.20.1.zip`、4,323 bytes。[取得 URL](https://storage.feato.jp/index.php/s/GLHcY9pAygoRZbd/download) は HTTPS 303 後に ZIP を返す。取得物 SHA-256 `23cdc91067799c5ab854a3f2973d25e48964018c496bffb14bf974789d0a6547`（独立した配布元ハッシュとの照合ではない）。
+- `pack.mcmeta` は Minecraft 1.20.1 向け format 15、namespace `yh_botanypots`。9 crop レシピのみで loot、function、tag、advancement、worldgen、dimension は含まない。tick/load function はない。必須参照は Botany Pots、Bookshelf、Youkai's Homecoming。Bookshelf と Botany Pots は既存 manifest に収録され、従来 modlist に Youkai's Homecoming の記載がある。個別 registry ID・読み込みの成功は未確認。
+- `/data/<level-name>/datapacks/feato-yh-botanypots-compat.zip` へ同期。ZIP 整合性、全 JSON 構文、パス・symlink・展開サイズを静的確認。Forge 読み込み、既存ワールド自動有効化、ゲーム内動作、クライアント、GitHub Actions・本番コンテナからの取得は未確認。[導入・更新・無効化・復旧](../minecraft/forge/modpack/README.md#youkais-homecoming--botany-pots-データパック) を参照。
 
 # Forge 1.20.1 切替の取得元
 

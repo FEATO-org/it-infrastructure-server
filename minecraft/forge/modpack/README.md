@@ -2,6 +2,46 @@
 
 提供された58件版から LesRaisins Tactical Equipements を除き Bad Mobs を追加した `manifest.json` は Minecraft 1.20.1 / Forge 47.4.28 と追加 Mod と Curios For Ammo Box を含む CurseForge project ID / file ID を固定する。Frontline 2.0.0 は CurseForge manifest 外で固定する。追加分の依存・保留理由・未検証事項は [調査と受入条件](ADDITIONAL_MODS.md) を参照。`modlist.html` は従来の一覧で、Ammo Box 追加分は含まない。Zoe Isn't Cyberpunk は manifest と一覧から削除済み。共有 URL は取得元に使わない。
 
+## Youkai's Homecoming × Botany Pots データパック
+
+`content.lock` は配布 ZIP を SHA-256 固定し、`prepare-forge.sh` から Forge 起動前に同期する。固定イメージは先に server.properties を生成・更新し、`PRE_START_SCRIPT` 成功後にサーバーを実行する。同期先はその時点の `/data/server.properties` の `level-name` に対応する `/data/<level-name>/datapacks/feato-yh-botanypots-compat.zip`（指定がなければ `world`）。LEVEL はイメージが同プロパティに反映する。安全のため英数字・ハイフン・アンダースコア以外の名前、曖昧な設定やリンクは同期を中止する。実ワールド名を適用前に確認すること。既存の管理外 ZIP は置換しない。
+
+配布物は format 15 の Botany Pots 用 crop レシピ9件で、Bookshelf の条件と Youkai's Homecoming のアイテム・ブロックを参照する。ロード、全参照の存在、レシピの競合、既存ワールドでの自動有効化と実際の栽培は未検証。新規・既存ワールドの隔離コピーで起動ログと管理者の `/datapack list enabled`、対象9種の栽培・収穫、保存・再起動を確認する。クライアント追加物は ZIP 内にないが、既存 Modpack との接続と表示は未検証。異常時は適用を中止する。
+
+1. 適用前に Forge を正常停止し、Volume 全体とワールドの整合したバックアップを取得し、隔離環境で復元を確認する。実際の `level-name`、同名ファイル、既存の無効化設定を調べる。更新 revision の配置と起動は通常の承認済み運用に従う。
+2. 更新時は共有 URL から実 ZIP を取得し、ZIP 構造・安全性・内容・依存・format・互換性を再検査して SHA-256 を再計算し、同じ安定ファイル名の lock 値と versions 記録を更新する。配布元の中身だけが変わった場合、ハッシュ不一致で起動を止める。検証せずハッシュだけを更新しない。
+3. 無効化は管理者が隔離環境で `/datapack disable "file/feato-yh-botanypots-compat.zip"` を試し、`/datapack list` と再起動後の状態を確認する。lock に残す限りファイルは再配置される。削除する場合は lock の行を削除し、次回起動時に記録と実体のハッシュが一致する管理対象だけ `.feato-content/retired-datapacks/` に退避される。変更済み・管理外・退避先重複は中止する。別のデータパックは削除しない。ワールド名変更時も旧ワールドの記録済みファイルを同様に退避する。
+4. ロールバックはサーバーを停止して変更後の Volume を別途保全し、旧 revision と適用前の整合した Volume バックアップを一緒に復元する。レシピ除去後の鉢の状態や保存データは未検証で、ZIP を削除するだけではワールドを元に戻せない。運用中の `/reload` や有効化操作は今回実施していない。
+
+## Create: Power Loader 2.0.3
+
+サーバー・クライアント共通の `manifest.json` に、Minecraft 1.20.1 / Forge 対応の Create: Power Loader 2.0.3（CurseForge [936020:6549987](https://www.curseforge.com/minecraft/mc-mods/create-power-loader/files/6549987)）を固定する。サーバーでは既存の Auto CurseForge が共通 manifest を使う。クライアントは更新後の Modpack に切り替えるか、既存環境に同じ固定版を追加する。
+
+公式 CDN から取得した JAR の ZIP 整合性と `META-INF/mods.toml` を確認した。必須依存は Minecraft `[1.20.1,1.21)`、Forge `[47,)`、Create `[6.0.0,)` で、いずれもクライアント・サーバー共通。現行の Minecraft 1.20.1、Forge 47.4.28、Create 6.0.8（CurseForge [328085:7178761](https://www.curseforge.com/minecraft/mc-mods/create/files/7178761)）で宣言範囲を満たす。
+
+チャンクローダーの利用上限や稼働条件には Mod のデフォルトを使用する。常時ロードされるチャンクや稼働し続ける設備が増えると、サーバー負荷が上がる可能性がある。Auto CurseForge 経由での取得、サーバー起動、クライアント接続、ゲーム内動作、Mod 間の実行時互換性、負荷および本番動作は未確認。
+
+## 2026-11-27 Compact Machines・Compact Expansion
+
+Minecraft 1.20.1 / Forge 47.4.28 / Java 17 を維持し、クライアント・サーバー共通 manifest に次の Release を固定する。`modlist.html` は従来一覧のままで今回の追加を含まない。
+
+| Mod | バージョン | CurseForge project:file |
+| --- | --- | --- |
+| Compact Machines | 6.0.3 | [224218:6000230](https://www.curseforge.com/minecraft/mc-mods/compact-machines/files/6000230) |
+| Compact Expansion | 1.3.2 | [895781:9122087](https://www.curseforge.com/minecraft/mc-mods/compact-expansion/files/9122087) |
+
+両公式一覧は Forge 1.20.1 の Release と記載。取得 JAR の `META-INF/mods.toml` では Machines は Forge `[47.3,48)`、Minecraft `[1.20.1,1.20.2)`、Expansion は Forge `[47,)`、Minecraft `[1.20.1,1.21)`、Machines `[6.0.3,6.1.0)` を必須とし、いずれも BOTH。固定版は宣言範囲内で、他の必須 Mod は宣言されていない。Machines JAR の `META-INF/MANIFEST.MF` は `Minecraft-Version: 1.21.1` と記載し、配布ページおよび `mods.toml` の 1.20.1 指定と食い違う。ビルド情報の原因と実行時互換性は未確認。
+
+両 JAR は公式 CDN から取得し ZIP 整合性とメタデータを確認。Expansion は `mediafilez.forgecdn.net` と `media.forgecdn.net` が 403、`edge.forgecdn.net` で取得した。SHA-256 の算出値は Machines `2661e00951be5e355bf68786fc4ffd573a22d41a86dbb414e954947dc7522f57`、Expansion `86f7deba49774bf8c906d410ccdb2827c51ddc31428dc54bb9a574d4fdf5bf2e`（独立した公式ハッシュとの照合ではない）。Auto CurseForge での取得、起動、Mixin、接続、ゲーム内と本番は未検証。
+
+Expansion の[公式説明](https://www.curseforge.com/minecraft/mc-mods/compact-expansion)では 1.20.1 の既存サイズを 7、15、31、63、127、255 の立方サイズに置換し、大型生成に時間がかかる。最大空間の初回生成は TPS・MSPT、ヒープとディスクを圧迫し得る。省スペース化は負荷低減を保証しない。適用前に隔離環境で小型から段階的に生成し、空きディスク、TPS・MSPT・ヒープ・Volume 容量を監視する。
+
+Machines 6.0.3 の[ソース](https://github.com/CompactMods/CompactMachines/tree/v6.0.3)では、トンネルのある機械の室内チャンクを強制ロードする処理とチャンクロード用アップグレードがある。大型室内の全チャンクや外部側の継続ロードは保証できず、無人時の稼働・アンロード・再起動後の挙動を検証する。アイテム等のトンネル、流体・エネルギー、Create の回転動力と連携、室内の機械・ネスト、破壊後の室内保持は実測していない。破壊中にプレイヤーが室内にいる場合はソース上の標準設定で破壊不可。Personal Shrinking Device の出入り、復帰位置と障害時の救出を隔離環境で確認し、復帰位置を塞がない。追加設定・レシピ・制限は導入しない。
+
+適用前に対象ノードと実 Volume を確認し、Forge を正常停止して world・playerdata・mods・config 等を含む Volume 全体をバックアップし、復元を確認する。クライアントもセーブ・設定を保全し、更新後の共通 manifest を使う Modpack に更新するか、上記固定版を両方追加して重複を避ける。隔離コピーで Auto CurseForge の取得、依存・Mixin エラー、Forge の正常起動と停止、クライアント接続、生成・出入り、Create 設備と輸送、無人時、破壊・再設置、保存後の再起動を確認する。取得できない、動作や負荷に問題がある場合は本番適用を中止する。
+
+切り戻し時は Forge を停止し変更後データを別途保全して、変更前の repository revision と整合した Forge Volume 全体のバックアップを一緒に復元し、クライアントも変更前の Modpack に戻す。内部空間や関連データが生成された後の単純な Mod 削除では安全に復旧できる保証はない。本番操作は未実施。
+
 ## 2026-11-25 Botany Pots 系と Energy Meter の追加
 
 Minecraft 1.20.1 / Forge 47.4.28 / Java 17 を維持し、クライアントとサーバーの共通 manifest に次の4件を固定する。
