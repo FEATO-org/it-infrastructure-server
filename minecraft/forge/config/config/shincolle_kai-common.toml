@@ -99,6 +99,8 @@
 
 #Ship combat and behavior settings
 [ship]
+	#Keep the pre-1.2.0 multiplier for periodic friendly ship grudge consumption.
+	grudgeConsumptionScale = 1.0
 	#Ship vs Ship damage modifier in percent (100 = 100%, 20 = 20%)
 	#Range: 0 ~ 10000
 	dmgTakenSvS = 100
