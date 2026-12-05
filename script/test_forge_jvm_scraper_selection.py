@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class ScraperSelectionTest(unittest.TestCase):
-    def run_deploy(self, nodes, selected=None, existing_config=None, node_list_fails=False, migration_state='complete', migration_exists=False, mismatch=False, migration_diff=False, backup_fails=False, image_override=False, main_mismatch=False):
+    def run_deploy(self, nodes, selected=None, existing_config=None, node_list_fails=False, migration_state='complete', migration_exists=False, mismatch=False, migration_diff=False, backup_fails=False, image_override=False, main_mismatch=False, bad_stack_image=False):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp)
             docker = path / 'docker'
@@ -34,7 +34,17 @@ case "$1 $2" in
 
   "config create") [[ "$3" == --template-driver && "$4" == golang ]] ;;
   "network inspect"|"secret inspect") exit 0 ;;
-  "compose --file"|"stack config"|"stack services") exit 0 ;;
+  "compose --file"|"stack services") exit 0 ;;
+  "stack config")
+    if [[ "$4" == */deploys/app/compose.yml ]]; then
+      printf '%s\\n' 'services:' '  minecraft-proxy:' '    image: example:latest' '  sfs-discord-server:'
+      if [[ "$TEST_BAD_STACK_IMAGE" == 1 ]]; then
+        echo '    image: pinned image'
+      else
+        printf '    image: %s\\n' "$SFS_IMAGE"
+      fi
+      printf '%s\\n' '  another-service:' '    image: example:latest'
+    fi ;;
   "pull --platform")
     case "$4" in
       *:main) echo "Digest: sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc" ;;
@@ -123,6 +133,7 @@ esac
             env.pop('SFS_IMAGE', None)
             env.pop('SFS_MIGRATION_IMAGE', None)
             env['TEST_MAIN_MISMATCH'] = '1' if main_mismatch else '0'
+            env['TEST_BAD_STACK_IMAGE'] = '1' if bad_stack_image else '0'
             if image_override:
                 env['SFS_IMAGE'] = 'ghcr.io/feato-org/support-feato-system:2026-12-05.1@sha256:' + 'c' * 64
                 env['SFS_MIGRATION_IMAGE'] = 'ghcr.io/feato-org/support-feato-system:migration-2026-12-05.1@sha256:' + 'd' * 64
@@ -202,6 +213,13 @@ esac
     def test_main_and_formal_digest_mismatch_prevents_deploy(self):
         result, trace = self.run_deploy('node-a\n', main_mismatch=True)
         self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(trace, [])
+        self.assertEqual(self.job_modes, [])
+
+    def test_corrupted_expanded_stack_image_prevents_migration_and_deploy(self):
+        result, trace = self.run_deploy('node-a\n', bad_stack_image=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('Expanded Swarm SFS image does not match', result.stderr)
         self.assertEqual(trace, [])
         self.assertEqual(self.job_modes, [])
 
