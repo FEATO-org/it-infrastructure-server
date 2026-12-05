@@ -4,7 +4,7 @@
 
 ## 初回準備（管理者）
 
-1. SFSの正式Releaseを確認し、PublishのJob SummaryでBotとMigrationのdigest固定参照を控える。旧版のmainタグは使用しない。
+1. SFSの正式ReleaseでMigrationイメージが公開済みであることを確認する。通常は従来どおりmainタグの最新版を使用する。
 2. 指定した1台のSwarm Managerに本リポジトリと.envを配置する。以後マイグレーションとStack更新はこのmanagerのスクリプト経由に限定する。Portainerからの手動更新、別manager、旧CLIの並行操作は排他対象外である。
 3. system_mariadbが起動済みで、database-networkに接続されていることを確認する。初回構築では既存手順に従いsystem側を先行して用意する。既存Volumeの初期化は行わない。
 4. DB管理者が実DBにsfsデータベースがあること、Botユーザーが必要なDML権限を持つことを確認する。ない場合は別承認のうえDB・権限を準備する。既存MariaDBのMARIADB_DATABASE環境変数を変えても初期化済みVolumeには反映されない。
@@ -21,16 +21,22 @@ docker secret create sfs_migration_db_password /secure/path/sfs-migration-passwo
 既存のDBPASSWORD（Bot用）、MARIADB_USER（既定app）を維持し、以下を追加する。山括弧の値は実際に公開された正式版とdigestで置換する。
 
 ```dotenv
-SFS_IMAGE=ghcr.io/feato-org/support-feato-system:<CalVer>@sha256:<Bot digest>
-SFS_MIGRATION_IMAGE=ghcr.io/feato-org/support-feato-system:migration-<同じCalVer>@sha256:<Migration digest>
 SFS_MIGRATION_DB_USER=sfs_migration
 SFS_MIGRATION_DB_SECRET=sfs_migration_db_password
-SFS_BACKUP_DIR=/var/lib/feato/sfs-backups
+```
+
+SFS_BACKUP_DIRは未指定・空の場合ともに /var/lib/feato/sfs-backups を使用する。保存先を変更する場合だけ指定する。通常はSFS_IMAGEとSFS_MIGRATION_IMAGEも指定不要。明示的に過去版を選択する場合のみ両方を同時に指定する（片方だけは不可）。
+
+```dotenv
+# 任意の上書き例（実際のCalVer・Digestに置換）
+# SFS_BACKUP_DIR=/secure/sfs-backups
+# SFS_IMAGE=ghcr.io/feato-org/support-feato-system:<CalVer>@sha256:<Bot digest>
+# SFS_MIGRATION_IMAGE=ghcr.io/feato-org/support-feato-system:migration-<同じCalVer>@sha256:<Migration digest>
 ```
 
 SFS_MIGRATION_DB_SECRETの既定はsfs_migration_db_password。暫定で既存appユーザーを使用する場合だけSFS_MIGRATION_DB_USER=app（実際のユーザー名）とSFS_MIGRATION_DB_SECRET=mariadb_app_passwordを指定する。マイグレーターはSecretファイルを読み、パスワードをサービス環境変数へ渡さない。Bot側の既存DBPASSWORD方式は変更しない。
 
-スクリプトはBotとMigrationのCalVer、digest指定、OCI source/version/revision、Migration component/schema hashを照合する。正式Release/Job Summaryから信頼できるdigestを取得することが前提であり、OCIラベルだけで発行者の署名を検証するものではない。managerはlinux/amd64イメージを取得できる必要がある。
+スクリプトはmainをpullし、そのDigestのOCIラベルからCalVerを取得する。正式BotタグのDigestが一致することを確認し、同版のmigrationタグをpullする。解決した両Digestを処理中は固定し、Composeにも同じBot参照を渡す。途中でmainが更新されても対象は変わらない。正式タグやMigrationイメージがない旧版は停止する。直接Compose/Portainerを更新する場合はこの解決とマイグレーションを経由しないため、通常はスクリプトを使う。BotとMigrationのCalVer、digest指定、OCI source/version/revision、Migration component/schema hashを照合する。信頼できるGHCRパッケージと正式リリースの管理が前提であり、OCIラベルだけで発行者の署名を検証するものではない。managerはlinux/amd64イメージを取得できる必要がある。
 
 ## 通常運用（自動マイグレーション）
 
