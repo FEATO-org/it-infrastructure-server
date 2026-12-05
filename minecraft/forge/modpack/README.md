@@ -2,6 +2,14 @@
 
 提供された58件版から LesRaisins Tactical Equipements を除き Bad Mobs を追加した `manifest.json` は Minecraft 1.20.1 / Forge 47.4.28 と追加 Mod と Curios For Ammo Box を含む CurseForge project ID / file ID を固定する。Frontline 2.0.0 は CurseForge manifest 外で固定する。追加分の依存・保留理由・未検証事項は [調査と受入条件](ADDITIONAL_MODS.md) を参照。`modlist.html` は従来の一覧で、Ammo Box 追加分は含まない。Zoe Isn't Cyberpunk は manifest と一覧から削除済み。共有 URL は取得元に使わない。
 
+## LMFT 1.0.4（タグ読み込み障害の緩和）
+
+[Load My F***ing Tags 1.0.4](https://www.curseforge.com/minecraft/mc-mods/lmft/files/4892299)（656346:4892299、`lmft-1.0.4+1.20.1-forge.jar`）を Compose の Forge サービスの `CURSEFORGE_FILES` に追加する。公式配布情報は Minecraft 1.20–1.20.2 / Forge 47.2.6 以降を対象とし、現行 Forge 47.4.28 は範囲内。 [Modrinth の同版](https://modrinth.com/mod/lmft/version/wtPd74Rj) はサーバー側・シングルプレイをサポートする。共通 manifest とクライアントの配布構成は変更しない。
+
+2026-12-05 の起動ログでは Creating Space Unofficial Expansion 1.0.2 の機械登録失敗に伴い、`minecraft:mineable/pickaxe`、`minecraft:mineable/axe`、`create:wrench_pickup`、`creatingspace:acid_rain_immune` の読み込みが失敗した。LMFT は欠損したタグ参照によるタグ全体の破棄を回避するための対策であり、欠損機械・レシピやクライアント専用クラス参照エラー自体は修復しない。Creating Space・Astrocraft と既存の Mod は維持する。公式説明では異常タグの通知がゲーム内やログに残り得るため、通知を隠す設定変更は行わない。
+
+今回の変更では実機検証を省略する。公式配布情報のみ確認し、JAR の取得・起動・Mixin 互換性・クライアント接続・タグ復旧は未検証。適用時には通常の停止・Volume バックアップ手順に従い、起動後に LMFT のロード、既知のタグエラー、適正工具による採掘、Create のレンチ回収と既存クライアントの接続を確認する。問題時は `CURSEFORGE_FILES` の `656346:4892299` だけを戻す。自動削除の実動作は未確認のため、正常停止・バックアップ後に残存する対象 JAR を識別し、必要な場合のみ mods 外へ退避する。ワールドや他の Mod は削除しない。
+
 ## 宇宙開発 Mod の入れ替えと ShinColle-kai 1.3.0
 
 Minecraft 1.20.1 / Forge 47.4.28 / Java 17 を維持する。以下を共通 manifest に固定し、従来の Creating Space 1.7.21（858897 / 8640738）を除外する。深これ改の更新元は 1.1.0（1683061 / 9591104）。
