@@ -149,11 +149,11 @@ sudo -E TLS_STATE_FILE=/var/lib/swarm-certbot/swarm-secrets.env \
 
 ### SFSのDBマイグレーションと正式版固定
 
-SFSの正式Bot・Migrationイメージの同一CalVer/digestを.envに設定し、
+SFSのmainタグから正式Bot・Migrationイメージを自動解決します。通常はイメージ指定とバックアップ保存先の.env設定は不要です。
 [専用運用手順](sfs-migration.md)に従ってDBを準備してください。
 通常のdeploy_swarm.shはStack更新前にスキーマのplanを実行し、差分があれば
 Bot停止・バックアップ・全生成DDLの自動apply・verifyを行います。失敗時は停止します。
-導入前にSFS側の正式公開、DB権限、Secret、設定値を揃える必要があります。
+導入前にSFS側の正式公開、DB権限、Secretを揃える必要があります。
 初回のMariaDB準備は先行して行います。Portainerの直接更新ではこのゲートは実行されません。
 
 ### メトリクス使用量
