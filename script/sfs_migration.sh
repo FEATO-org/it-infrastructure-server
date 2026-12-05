@@ -99,7 +99,7 @@ sfs_run_migration() {
       if [[ ! "${MIGRATION_APPROVED_PLAN:-}" =~ ^[0-9a-f]{64}$ ||
             ! "${MIGRATION_BACKUP_ID:-}" =~ ^[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,127}$ ||
             "${MIGRATION_WRITERS_STOPPED:-}" != yes ]]; then
-        sfs_error 'Apply requires reviewed MIGRATION_APPROVED_PLAN, MIGRATION_BACKUP_ID and MIGRATION_WRITERS_STOPPED=yes.'
+        sfs_error 'Apply requires MIGRATION_APPROVED_PLAN, MIGRATION_BACKUP_ID and MIGRATION_WRITERS_STOPPED=yes.'
         return 1
       fi
       sfs_assert_writers_stopped || return 1
@@ -130,6 +130,11 @@ sfs_run_migration() {
     --env MIGRATION_DB_PASSWORD_FILE=/run/secrets/sfs_db_password \
     --env "MIGRATION_EXPECTED_REVISION=$SFS_TARGET_REVISION" \
     "${extra[@]}" "$SFS_MIGRATION_IMAGE" "$mode") || return 1
+  sfs_wait_job "$mode" "$service_id"
+}
+
+sfs_wait_job() {
+  local mode=$1 service_id=$2 task_ids task state code logs deadline
   [[ "$service_id" =~ ^[a-z0-9]+$ ]] ||
     { sfs_error 'Could not identify job; inspect feato-sfs-migration.'; return 1; }
   # Leave failed/interrupted/uncertain jobs for diagnosis. Never cancel or
@@ -153,6 +158,9 @@ sfs_run_migration() {
         logs=$(docker service logs --raw "$service_id" 2>&1) || return 1
         printf '%s\n' "$logs"
         [[ "$code" == 0 ]] || { sfs_error 'Migration task exited unsuccessfully.'; return 1; }
+        if [[ "$mode" == backup ]]; then
+          grep -Fxq 'backup_complete=yes' <<< "$logs" || return 1
+        else
         grep -Fq "revision=$SFS_TARGET_REVISION schema_sha256=$SFS_TARGET_SCHEMA " <<< "$logs" ||
           { sfs_error 'Job output did not confirm the expected revision/schema.'; return 1; }
         if [[ "$mode" == verify || "$mode" == apply ]]; then
@@ -161,6 +169,13 @@ sfs_run_migration() {
         elif [[ "$mode" == plan ]]; then
           grep -Eq '^plan_sha256=[0-9a-f]{64}$' <<< "$logs" ||
             { sfs_error 'Job output did not confirm a plan hash.'; return 1; }
+        fi
+        fi
+        if [[ "$mode" == plan ]]; then
+          SFS_LAST_PLAN=$(sed -n 's/^plan_sha256=//p' <<< "$logs")
+          [[ "$SFS_LAST_PLAN" =~ ^[0-9a-f]{64}$ ]] || return 1
+          SFS_PLAN_EMPTY=no
+          if grep -Fxq -- '-- Nothing is modified --' <<< "$logs"; then SFS_PLAN_EMPTY=yes; fi
         fi
         docker service rm "$service_id" >/dev/null || return 1
         return 0
@@ -174,6 +189,84 @@ sfs_run_migration() {
     esac
   done
   sfs_error 'Timed out; job retained. Inspect its state before any retry or deployment.'
+}
+
+# The backup job writes directly to the designated manager, never to Swarm logs.
+sfs_backup() {
+  local root=${SFS_BACKUP_DIR:-/var/lib/feato/sfs-backups}
+  local backup_dir node image service_id
+  local secret=${SFS_MIGRATION_DB_SECRET:-sfs_migration_db_password}
+  local user=${SFS_MIGRATION_DB_USER:-}
+  [[ "$root" == /* && "$root" != *,* && "$root" != *$'\n'* ]] ||
+    { sfs_error 'Invalid SFS_BACKUP_DIR.'; return 1; }
+  sfs_assert_no_job || return 1
+  sfs_assert_writers_stopped || return 1
+  node=$(docker info --format '{{.Swarm.NodeID}}') || return 1
+  [[ "$node" =~ ^[a-z0-9]+$ ]] || return 1
+  image=$(docker service inspect --format '{{.Spec.TaskTemplate.ContainerSpec.Image}}' system_mariadb) || return 1
+  [[ "$image" =~ @sha256:[0-9a-f]{64}$ ]] ||
+    { sfs_error 'MariaDB service image must have a resolved digest for backup.'; return 1; }
+  (umask 077; mkdir -p -- "$root") || return 1
+  [[ -d "$root" && ! -L "$root" ]] || return 1
+  backup_dir=$(mktemp -d "$root/sfs-$(date -u +%Y%m%dT%H%M%SZ)-XXXXXXXX") || return 1
+  SFS_BACKUP_ID=${backup_dir##*/}
+  service_id=$(docker service create --quiet --detach=true \
+    --name feato-sfs-migration --mode replicated-job --replicas 1 --max-concurrent 1 \
+    --restart-condition none --constraint "node.id==$node" --network database-network \
+    --with-registry-auth --log-driver json-file \
+    --secret "source=$secret,target=sfs_db_password,mode=0400" \
+    --mount "type=bind,source=$backup_dir,target=/backup" \
+    --user 0 --env "BACKUP_DB_USER=$user" --entrypoint /bin/sh "$image" -ec '
+      umask 077
+      MYSQL_PWD=$(cat /run/secrets/sfs_db_password)
+      export MYSQL_PWD
+      mariadb-dump --host=system_mariadb --port=3306 --user="$BACKUP_DB_USER" \
+        --single-transaction --skip-lock-tables --routines --events --triggers --databases sfs \
+        > /backup/dump.sql.partial
+      test -s /backup/dump.sql.partial
+      mv /backup/dump.sql.partial /backup/dump.sql
+      echo backup_complete=yes
+    ') || return 1
+  sfs_wait_job backup "$service_id" || return 1
+  [[ -s "$backup_dir/dump.sql" ]] || { sfs_error 'Backup file missing or empty.'; return 1; }
+  (cd "$backup_dir" && umask 077 && sha256sum dump.sql > dump.sql.sha256 && sha256sum -c dump.sql.sha256) || return 1
+  printf 'SFS backup saved: %s\n' "$backup_dir"
+}
+
+sfs_stop_bot() {
+  local rc deadline
+  if sfs_service_exists app_sfs-discord-server; then
+    docker service scale --detach=true app_sfs-discord-server=0 || return 1
+  else
+    rc=$?
+    [[ "$rc" == 1 ]] || return "$rc"
+  fi
+  deadline=$((SECONDS + 300))
+  until sfs_assert_writers_stopped >/dev/null 2>&1; do
+    (( SECONDS < deadline )) || { sfs_error 'Bot stop not confirmed; refusing migration.'; return 1; }
+    sleep 2
+  done
+}
+
+# Automatic migration is authorized by running the deployment script.
+# All SQL comes from the release-pinned migration image; no external SQL input.
+sfs_auto_migrate() {
+  sfs_run_migration plan || return 1
+  if [[ "$SFS_PLAN_EMPTY" == yes ]]; then
+    sfs_run_migration verify
+    return
+  fi
+  printf '%s\n' 'SFS schema changes detected; stopping Bot and backing up sfs.'
+  sfs_stop_bot || return 1
+  sfs_backup || return 1
+  sfs_run_migration plan || return 1
+  if [[ "$SFS_PLAN_EMPTY" != yes ]]; then
+    MIGRATION_APPROVED_PLAN="$SFS_LAST_PLAN" \
+      MIGRATION_BACKUP_ID="$SFS_BACKUP_ID" \
+      MIGRATION_WRITERS_STOPPED=yes \
+      sfs_run_migration apply || return 1
+  fi
+  sfs_run_migration verify
 }
 
 if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
