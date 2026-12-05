@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class ScraperSelectionTest(unittest.TestCase):
-    def run_deploy(self, nodes, selected=None, existing_config=None, node_list_fails=False):
+    def run_deploy(self, nodes, selected=None, existing_config=None, node_list_fails=False, migration_state='complete', migration_exists=False, mismatch=False):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp)
             docker = path / 'docker'
@@ -35,11 +35,15 @@ case "$1 $2" in
   "config create") [[ "$3" == --template-driver && "$4" == golang ]] ;;
   "network inspect"|"secret inspect") exit 0 ;;
   "compose --file"|"stack config"|"stack services"|"pull --platform"|"service inspect") exit 0 ;;
-  "service ls") printf '%s\\n' system_mariadb ;;
+  "service ls") [[ "$TEST_MIGRATION_EXISTS" != 1 ]] || echo feato-sfs-migration; printf '%s\\n' system_mariadb ;;
   "image inspect")
     printf '%s' "https://github.com/FEATO-org/support-feato-system 2026-12-05.1 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
     if [[ "$4" == *io.feato.sfs.component* ]]; then
-      printf '%s' " migration bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      if [[ "$TEST_MISMATCH" == 1 ]]; then
+        printf '%s' " bot bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      else
+        printf '%s' " migration bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      fi
     fi
     printf '\\n' ;;
   "service create") echo jobid ;;
@@ -47,7 +51,7 @@ case "$1 $2" in
   "inspect --type")
     case "$5" in
       *ExitCode*) echo 0 ;;
-      *State*) echo complete ;;
+      *State*) echo "$TEST_MIGRATION_STATE" ;;
       *) exit 2 ;;
     esac ;;
   "service logs") printf '%s\\n' 'revision=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa schema_sha256=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb tool=v0.17.11 database=sfs' 'schema_diff=empty' ;;
@@ -74,6 +78,9 @@ esac
             else:
                 env.pop('TEST_CONFIG_B64', None)
             env['TEST_NODE_LIST_FAIL'] = '1' if node_list_fails else '0'
+            env['TEST_MIGRATION_STATE'] = migration_state
+            env['TEST_MIGRATION_EXISTS'] = '1' if migration_exists else '0'
+            env['TEST_MISMATCH'] = '1' if mismatch else '0'
             env.pop('FORGE_JVM_SCRAPE_NODE_ID', None)
             if selected is not None:
                 env['FORGE_JVM_SCRAPE_NODE_ID'] = selected
@@ -119,6 +126,13 @@ esac
             result, trace = self.run_deploy(nodes, selected)
             self.assertNotEqual(result.returncode, 0)
             self.assertEqual(trace, [])
+
+    def test_migration_gate_failure_prevents_all_stack_deploys(self):
+        for options in ({'migration_state': 'failed'}, {'migration_exists': True}, {'mismatch': True}):
+            with self.subTest(options=options):
+                result, trace = self.run_deploy('node-a\n', **options)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertEqual(trace, [])
 
 
 if __name__ == '__main__':
