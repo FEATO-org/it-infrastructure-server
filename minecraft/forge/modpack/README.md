@@ -2,6 +2,42 @@
 
 提供された58件版から LesRaisins Tactical Equipements を除き Bad Mobs を追加した `manifest.json` は Minecraft 1.20.1 / Forge 47.4.28 と追加 Mod と Curios For Ammo Box を含む CurseForge project ID / file ID を固定する。Frontline 2.0.0 は CurseForge manifest 外で固定する。追加分の依存・保留理由・未検証事項は [調査と受入条件](ADDITIONAL_MODS.md) を参照。`modlist.html` は従来の一覧で、Ammo Box 追加分は含まない。Zoe Isn't Cyberpunk は manifest と一覧から削除済み。共有 URL は取得元に使わない。
 
+## 宇宙開発 Mod の入れ替えと ShinColle-kai 1.3.0
+
+Minecraft 1.20.1 / Forge 47.4.28 / Java 17 を維持する。以下を共通 manifest に固定し、従来の Creating Space 1.7.21（858897 / 8640738）を除外する。深これ改の更新元は 1.1.0（1683061 / 9591104）。
+
+| 配布 JAR | CurseForge project:file | 区分・ローダー | 導入先 |
+| --- | --- | --- | --- |
+| `Creating-Space-Unofficial-Expansion-1.20.1-v1.0.2-Forge.jar` | [1815597:9941379](https://www.curseforge.com/minecraft/mc-mods/create-creating-space-unofficial-expansion/files/9941379) | Release / Forge | 両方 |
+| `Astrocraft-Unofficial-Expansion-1.20.1-v1.0.1-Fabric.jar` | [1815635:9941406](https://www.curseforge.com/minecraft/mc-mods/astrocraft-unofficial-expansion-and-creating-space/files/9941406) | Release / Fabric | Forge クライアントで Connector 経由 |
+| `Connector-1.0.0-beta.49+1.20.1.jar` | [890127:8367974](https://www.curseforge.com/minecraft/mc-mods/sinytra-connector/files/8367974) | Beta / Forge | 共通 manifest から両方に配布 |
+| `fabric-api-0.92.6+1.11.15+1.20.1.jar` | [889079:8641553](https://www.curseforge.com/minecraft/mc-mods/forgified-fabric-api/files/8641553) | Release / Forge | 共通 manifest から両方に配布 |
+| `shincolle-kai-1.20.1-1.3.0.jar` | [1683061:10029875](https://www.curseforge.com/minecraft/mc-mods/shincolle-kai/files/10029875) | Release / Forge | 両方 |
+
+### 依存と配布
+
+- Creating Space の `mods.toml` は両側で Forge 47.3 以上と Create 6.0.1 以上を要求し、クライアント側だけで Astrocraft 1.0.0 以上を要求する。既存の [Create 6.0.8](https://www.curseforge.com/minecraft/mc-mods/create/files/7178761)（328085 / 7178761）を維持する。
+- Astrocraft の `fabric.mod.json` は `environment: client`、`fabricloader >=0.11.3`、`fabric`、`cloth-config2` を指定する。Connector の JAR は Fabric Loader 0.19.3 を宣言し、Forge 側の `cloth_config` を `cloth-config2` に対応付ける。既存の [Cloth Config 11.1.136 Forge](https://www.curseforge.com/minecraft/mc-mods/cloth-config/files/5729105)（348521 / 5729105）を使用する。Forgified Fabric API は `fabric` と `fabric-api` を提供し、Forge 47.1.3 以上を要求する。Connector の内包 Mod は Forge 47 以上を要求する。この組み合わせは宣言された依存範囲を満たす。Connector と Forgified Fabric API が FEATO の全 Mod と一緒に動くかは未検証。[Connector の固定版ソース](https://github.com/Sinytra/Connector/tree/1.0.0-beta.49%2B1.20.1)
+- Astrocraft の Forge Connector Placeholder（file 9941399）は Forge 形式のメタデータと `connector:placeholder` を追加しているが、同じ `astrocraft` ID の Fabric コードを含む。クライアント配布では指定版 9941406 を1本だけ使う。通常の Fabric API、元の Astrocraft、任意依存の Mod Menu は追加しない。Embeddium・Oculus・ModernFix との同一構成での互換性は未確認。Oculus 併用時の過去の報告があるため、クライアントの描画とログを確認する。[Connector の Oculus 関連報告](https://github.com/Sinytra/Connector/issues/1083)
+- 固定イメージ内の mc-image-helper 1.76.0 は、共通 manifest の project/file を指定通り参照し、ファイルの `Client`・`Server` タグでサーバーへの配置を判定する。指定 Astrocraft は `Client` のみで専用サーバーの必須依存でもないため、`CF_FORCE_INCLUDE_MODS` は現状のままにする。この経路は各 Mod の Loader タグで選び直さない。Forge プロファイルへのインポートで Fabric JAR が省かれた場合は、上表の 9941406 を取得してクライアントの `mods/` に手動で1本だけ配置する。[固定版インストーラのソース](https://github.com/itzg/mc-image-helper/blob/1.76.0/src/main/java/me/itzg/helpers/curseforge/CurseForgeInstaller.java)
+- CurseForge ページへの直接アクセスは調査環境で 403 だったが、上表の5 JAR は公式 `mediafilez.forgecdn.net` から取得でき、ZIP 整合性とメタデータを確認した。クライアント用 Astrocraft の取得物の SHA-256 は `80a830260830f2882ff477c3eb168c702f6bc7035b9ca9a430855fa3c96b0de9`。[Astrocraft 9941406 の公式 CDN](https://mediafilez.forgecdn.net/files/9941/406/Astrocraft-Unofficial-Expansion-1.20.1-v1.0.1-Fabric.jar)
+- 固定イメージと全 manifest を使った空の隔離環境で、Auto CurseForge が Creating Space、Connector、Forgified Fabric API、深これ改の指定 JAR を取得し、Astrocraft を配置しないことを確認した。その後 Forge 47.4.28 のライブラリ取得がタイムアウトし、Forge 起動・接続は未検証。将来、API のファイル情報は取得できても JAR の自動取得に失敗する場合は、隔離環境で正規ファイル名の JAR を公式配布元から取得し、Auto CurseForge の `CF_DOWNLOADS_REPO` に用意する方法を試す。ファイル情報を返す API 自体にアクセスできなければ、この方法でも API の復旧が必要。Compose と `content.lock` は現行方式を維持する。[Auto CurseForge の手動取得手順](https://docker-minecraft-server.readthedocs.io/en/latest/types-and-platforms/mod-platforms/auto-curseforge/)
+
+### 既存データと設定
+
+Creating Space は旧版・新版とも Mod ID が `creatingspace`。旧版の item model 205件、blockstate 49件、Dimension ID 6件のパスは新版にもある。新版には Dimension ID が17件増え、既存の `creatingspace:mars` の定義にも差分がある。アセットの一致だけでは登録 ID や保存 NBT の互換性は判断できない。既存ロケット、設備、Dimension の保存データ、旧設定キーの挙動、他 Mod による連携は隔離コピーで確認する。`creatingspace-common.toml` は保持する。
+
+深これ改 1.2.0 で艦隊羅針盤と第六駆逐隊の合体が追加され、座っている艦の定期怨念消費、指揮棒の通知などが変更された。1.3.0 は艦 AI と描画を最適化し、探照灯を周囲の明るさに応じて点灯する方式へ変更した。Curios の追加装備欄、ワールド切り替え時の艦隊情報、専用サーバーでのクライアント処理呼び出しの不具合も修正した。Mod ID は `shincolle_kai` のまま。外部必須依存は増えておらず、クライアント必須の GeckoLib 4.8.4 は両版に同梱される。1.2.0 で通信形式が変わったため、旧版クライアントとの混在を避ける。既存艦、保存した艦の卵、装備・追加スロット、艦隊の保存や復帰は未検証。[1.2.0 Release](https://github.com/halkirisame/ShinColle-kai/releases/tag/v1.20.1-1.2.0) [1.3.0 Release](https://github.com/halkirisame/ShinColle-kai/releases/tag/v1.20.1-1.3.0)
+
+深これ改の既存設定と採掘テーブルを保持する。新設の `[ship].grudgeConsumptionScale` は上流既定が `0.5` のため、更新前の定期消費倍率を保つ目的で seed に `1.0` を指定する。座っている艦の消費停止など上流の挙動変更は別に適用される。`prepare-forge.sh` は既存ファイルを上書きしないため、既存 Volume では停止・バックアップ後に `/data/config/shincolle_kai-common.toml` の `[ship]` へ不足している場合だけこの1項目を追加し、他の値は保持する。適用前後に設定の差分と起動ログを確認する。
+
+### 適用と切り戻し
+
+1. 本番適用前に Forge を正常停止し、ワールドと全 Dimension、プレイヤーデータ、保存した艦の卵、mods、config、Auto CurseForge の管理状態を含む Volume 全体をバックアップする。クライアント環境も保全し、隔離環境で復元を確認する。
+2. 停止中に `/data/mods/` と更新するクライアントの `mods/` で、旧 `creatingspace-1.20.1-1.7.21.jar`（`creatingspace`、SHA-256 `1e2f527976cbac9e965adaca6dbc75790341f21dcdf087205748bcc55003e466`）と旧 `shincolle-kai-1.20.1-1.1.0.jar`（`shincolle_kai`、SHA-256 `37bd7d3c3bde197971edf03c0a7d13bd5622171c24e6e33ef489d7e7a30a768f`）を実体・入手元から特定する。Auto CurseForge の削除処理は以前のインストール記録にあるファイルを対象とする。手動配置や別名の旧版も調べ、残存する旧版だけを mods 外へ退避する。識別できない場合は適用を止める。
+3. 隔離コピーで取得後の JAR と Mod ID の重複・必須依存・Mixin ログを確認する。サーバー起動、更新した Forge クライアントの接続、既存設備・ロケット・各既存 Dimension、艦・卵・装備・艦隊、保存と再起動を試す。欠落レジストリやデータ欠落が出た場合は保存を続けず、本番適用を止める。レジストリの強制変換やデータ削除は行わない。
+4. 問題があれば Forge を正常停止し、更新後の Volume を別途保全する。更新前 revision と対応する整合済み Volume バックアップを一緒に復元し、クライアントも旧 Modpack に戻す。JAR の戻しだけで、更新後に保存されたデータまで戻せる保証はない。
+
 ## Youkai's Homecoming × Botany Pots データパック
 
 `content.lock` は配布 ZIP を SHA-256 固定し、`prepare-forge.sh` から Forge 起動前に同期する。固定イメージは先に server.properties を生成・更新し、`PRE_START_SCRIPT` 成功後にサーバーを実行する。同期先はその時点の `/data/server.properties` の `level-name` に対応する `/data/<level-name>/datapacks/feato-yh-botanypots-compat.zip`（指定がなければ `world`）。LEVEL はイメージが同プロパティに反映する。安全のため英数字・ハイフン・アンダースコア以外の名前、曖昧な設定やリンクは同期を中止する。実ワールド名を適用前に確認すること。既存の管理外 ZIP は置換しない。
@@ -93,7 +129,9 @@ Minecraft 1.20.1 / Forge 47.4.28 と Java 17 を維持し、共通 manifest は 
 
 切り戻しは停止後、更新後データを別途保全し、旧 revision と更新前の整合した Volume バックアップを一緒に復元し、クライアントも旧構成へ戻す。今回の起動・ゲーム内動作・既存ワールド互換性は未確認。本番操作は行っていない。
 
-## ShinColle-kai 1.1.0 への更新
+## ShinColle-kai 1.1.0 への更新履歴
+
+現在の固定版と適用手順は [宇宙開発 Mod の入れ替えと ShinColle-kai 1.3.0](#宇宙開発-mod-の入れ替えと-shincolle-kai-130) を参照。
 
 [公式 Release](https://github.com/halkirisame/ShinColle-kai/releases/tag/v1.20.1-1.1.0) と [CurseForge](https://www.curseforge.com/minecraft/mc-mods/shincolle-kai/files/9591104) は Minecraft 1.20.1 / Forge 向け 1.1.0（1683061 / 9591104）に前提 Mod はなく、GeckoLib は同梱とする。1.0.0（file 9470212）から艦の能力・艦隊画面・宝箱を変更し、保存艦や装備の消失などを修正する。追加設定は既定値で従来の挙動を保つとされ、追跡中の `shincolle_kai-*` 設定は変更しない。既存設定への不足項目の補完や保存データ互換性は未検証。
 

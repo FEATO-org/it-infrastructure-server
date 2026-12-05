@@ -93,7 +93,11 @@ Ammo Box 追加前の68件版: Bad Mobs を含む58件に追加 Mod 10件を固�
 | --- | --- | --- |
 | itzg/minecraft-server | `java17` / digest `sha256:632741e7e7fce0fa2730c428ffdd8f6fb346355d2568548d56b5a313020e1287` / [公式](https://docker-minecraft-server.readthedocs.io/) | 隔離起動試験に使用 |
 | Minecraft / Forge | 1.20.1 / 47.4.28、提供 manifest と [Auto CurseForge](https://docker-minecraft-server.readthedocs.io/en/latest/types-and-platforms/mod-platforms/auto-curseforge/) | 隔離 Forge で起動、Mod エラーあり |
-| ShinColle-kai | 1.1.0 / [CurseForge 1683061:9591104](https://www.curseforge.com/minecraft/mc-mods/shincolle-kai/files/9591104) | Forge 1.20.1、公式では前提 Mod なし。今回の取得・起動・接続・既存ワールド互換性は未確認 |
+| Creating Space: Unofficial Expansion | 1.0.2 Release / [1815597:9941379](https://www.curseforge.com/minecraft/mc-mods/create-creating-space-unofficial-expansion/files/9941379) | Forge 1.20.1。Create 6.0.8 は維持。旧 1.7.21（858897:8640738）を置き換え。公式 CDN と隔離 Auto CurseForge で取得済み、起動・ワールド互換性は未確認 |
+| Astrocraft: Unofficial Expansion | 1.0.1 Release / [1815635:9941406](https://www.curseforge.com/minecraft/mc-mods/astrocraft-unofficial-expansion-and-creating-space/files/9941406) | Fabric 1.20.1 のクライアント専用。Connector 経由、Forgified Fabric API と既存 Cloth Config 11.1.136 を使用。CDN 取得と専用サーバーでの除外を確認、クライアント起動・描画は未確認 |
+| Sinytra Connector | 1.0.0-beta.49+1.20.1 Beta / [890127:8367974](https://www.curseforge.com/minecraft/mc-mods/sinytra-connector/files/8367974) | Forge 1.20.1。公式 CDN と隔離 Auto CurseForge で取得済み、起動・Mixin 互換性は未確認 |
+| Forgified Fabric API | 0.92.6+1.11.15+1.20.1 Release / [889079:8641553](https://www.curseforge.com/minecraft/mc-mods/forgified-fabric-api/files/8641553) | Forge 1.20.1。公式 CDN と隔離 Auto CurseForge で取得済み、起動・Mixin 互換性は未確認 |
+| ShinColle-kai | 1.1.0（1683061:9591104）→ 1.3.0 Release / [1683061:10029875](https://www.curseforge.com/minecraft/mc-mods/shincolle-kai/files/10029875) | Forge 1.20.1、GeckoLib 4.8.4 同梱。公式 CDN と隔離 Auto CurseForge で取得済み、起動・接続・既存艦隊の保存互換性は未確認 |
 | Ambassador | 1.4.5 / [固定ファイル](https://cdn.modrinth.com/data/cOj6YqJM/versions/YeQbhgna/Ambassador-Velocity-1.4.5-all.jar) | Velocity 4.3.1 build 45で隔離ロード確認、Forge接続未検証 |
 | Proxy Compatible Forge | 1.3.1 / [固定ファイル](https://cdn.modrinth.com/data/vDyrHl8l/versions/qiZ49HIW/proxy-compatible-forge-1.3.1.jar) | Forge 初期化確認、Forwarding 接続未検証 |
 | Bad Mobs | 19.0.4 / [CurseForge 233258:5086469](https://www.curseforge.com/minecraft/mc-mods/bad-mobs/files/5086469) | Forge 1.20.1、JARの必須依存は Forge 47 以降。Cecaeliaのスポーンを制限。JAR取得・メタデータ確認済み、サーバーでの取得・起動・ゲーム内動作未確認 |
