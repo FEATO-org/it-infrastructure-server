@@ -1,5 +1,5 @@
 ---
 category: fix
 scope: sfs
-change: SFSの競馬機能が使用するデータベース接続設定を追加しました。
+change: SFSの共通データベース接続設定とMariaDBへのネットワーク接続を追加しました。
 ---
