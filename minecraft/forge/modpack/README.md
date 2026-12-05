@@ -1,20 +1,6 @@
 # イワシコ寄生虫 Modpack
 
-提供された58件版から LesRaisins Tactical Equipements を除き Bad Mobs を追加した `manifest.json` は Minecraft 1.20.1 / Forge 47.4.28 と追加 Mod と Curios For Ammo Box を含む CurseForge project ID / file ID を固定する。Frontline 2.0.0 は CurseForge manifest 外で固定する。追加分の依存・保留理由・未検証事項は [調査と受入条件](ADDITIONAL_MODS.md) を参照。`modlist.html` は従来の一覧で、Ammo Box 追加分は含まない。Zoe Isn't Cyberpunk は manifest と一覧から削除済み。共有 URL は、個別に SHA-256 固定した content.lock 配布物に限って使用する。
-
-## Creating Space Unofficial Expansion 1.0.2 Hotfix
-
-従来の CurseForge 版（1815597:9941379）を共通 manifest から除外し、提供された `Creating-Space-Unofficial-Expansion-1.20.1-v1.0.2-Forge_Hotfix.jar` に置き換える。サーバーでは `content.lock` と既存の起動前同期によって `/data/mods/feato-creating-space-hotfix.jar` に配置する。取得元は [FEATO Storage の共有リンク](https://storage.feato.jp/index.php/s/S8iQKHQfwBsdYwB/download)。Astrocraft 1.0.1（1815635:9941406）、Create 6.0.8、Connector、Forgified Fabric API、LMFT と他の Mod・設定を維持する。
-
-提供された JAR（4,664,024 bytes）の ZIP CRC 整合性と `META-INF/mods.toml` を確認した。Mod ID は `creatingspace`、内部バージョンは 1.0.2、Forge 47.3 以上、Create の依存宣言は `[0.6.0.1,)`（両側）、Astrocraft 1.0.0 以上（クライアント側）。Dimension JSON は23件。SHA-256 は `2ec1064e28876160633bf932626fdce38619d0eca52014982cb11451511ac6c7`。配布 URL は既存の FEATO Storage の `/download` 形式に合わせたが、調査環境では DNS 名前解決に失敗し取得できていない。添付 JAR から算出したハッシュと共有 URL の実配布物の一致、修正内容の実効性、Forge 起動・接続・レジストリ・既存ワールドの互換性は未検証。内部版や Dimension 数の一致は互換性の保証ではない。
-
-### 適用・復旧
-
-1. デプロイ前に実データノードまたは到達可能な環境から共有 URL の直接取得と SHA-256 一致を確認する。取得失敗や不一致なら適用を止める。同期処理はこれらのエラー時に起動を中止する。
-2. Forge を正常停止し、既存 Volume とクライアントの設定・セーブをバックアップする。Auto CurseForge の以前の管理対象の削除を期待するだけでなく、`/data/mods/` 内の旧公式 JAR、別名・手動配置の旧版、旧 Original 1.7.21 を JAR の Mod ID と入手元で識別し、残存する `creatingspace` の旧 JAR を mods 外へ退避する。Hotfix と同時にロードしない。他の Mod・ワールド・設定は削除しない。
-3. クライアントも新 manifest を使い、上記 URL から取得して SHA-256 が一致する Hotfix JAR を `mods/` に手動配置する。旧公式版・旧 Original・別名の同 ID JAR は mods 外へ退避し、Hotfix のみ1本にする。CurseForge manifest だけではこの外部 JAR は配布されない。Astrocraft は指定のクライアント版を維持する。
-4. 起動・接続時に Mod ID 重複なし、金メッキ機械の登録状況、Venusite Press・関連レシピと Loot Table、LMFT のタグエラー、採掘・レンチ回収、惑星・設備・保存再起動を確認する。実機検証は今回未実施。
-5. 問題時は停止し、Hotfix の lock 行を外しても JAR の自動削除は保証されないため、対象 JAR と管理記録を識別して mods 外へ退避し、旧 revision と整合した停止時バックアップ、クライアントの旧構成を復元する。欠損 Mod のまま既存ワールドを保存しない。
+提供された58件版から LesRaisins Tactical Equipements を除き Bad Mobs を追加した `manifest.json` は Minecraft 1.20.1 / Forge 47.4.28 と追加 Mod と Curios For Ammo Box を含む CurseForge project ID / file ID を固定する。Frontline 2.0.0 は CurseForge manifest 外で固定する。追加分の依存・保留理由・未検証事項は [調査と受入条件](ADDITIONAL_MODS.md) を参照。`modlist.html` は従来の一覧で、Ammo Box 追加分は含まない。Zoe Isn't Cyberpunk は manifest と一覧から削除済み。共有 URL は取得元に使わない。
 
 ## LMFT 1.0.4（タグ読み込み障害の緩和）
 
@@ -24,9 +10,7 @@
 
 今回の変更では実機検証を省略する。公式配布情報のみ確認し、JAR の取得・起動・Mixin 互換性・クライアント接続・タグ復旧は未検証。適用時には通常の停止・Volume バックアップ手順に従い、起動後に LMFT のロード、既知のタグエラー、適正工具による採掘、Create のレンチ回収と既存クライアントの接続を確認する。問題時は `CURSEFORGE_FILES` の `656346:4892299` だけを戻す。自動削除の実動作は未確認のため、正常停止・バックアップ後に残存する対象 JAR を識別し、必要な場合のみ mods 外へ退避する。ワールドや他の Mod は削除しない。
 
-## 宇宙開発 Mod の入れ替えと ShinColle-kai 1.3.0（導入時の履歴）
-
-以下は公式 CurseForge 版の導入時の記録。現在の Creating Space の配布・クライアント更新は上記 Hotfix の手順に従う。
+## 宇宙開発 Mod の入れ替えと ShinColle-kai 1.3.0
 
 Minecraft 1.20.1 / Forge 47.4.28 / Java 17 を維持する。以下を共通 manifest に固定し、従来の Creating Space 1.7.21（858897 / 8640738）を除外する。深これ改の更新元は 1.1.0（1683061 / 9591104）。
 
