@@ -160,8 +160,8 @@ for stack_file in \
   docker stack config --compose-file "${stack_file}" >/dev/null
 done
 
-# Never change stacks before the target SFS schema is confirmed.
-sfs_run_migration verify
+# Reconcile the pinned SFS schema before updating stacks. Fail closed.
+sfs_auto_migrate
 
 docker stack deploy \
   --compose-file "${REPO_ROOT}/deploys/infra/compose.yml" \
