@@ -50,8 +50,6 @@ sfs_lock
 
 required_variables=(
   DBPASSWORD
-  SFS_IMAGE
-  SFS_MIGRATION_IMAGE
   SFS_MIGRATION_DB_USER
   DISCORD_TOKEN
   GUILD_IDS
@@ -151,6 +149,8 @@ for secret_name in "${required_secrets[@]}"; do
     exit 1
   fi
 done
+
+sfs_resolve_release
 
 for stack_file in \
   "${REPO_ROOT}/deploys/app/compose.yml" \
