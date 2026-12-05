@@ -14,6 +14,7 @@ services:
       GUILD_IDS: ${GUILD_IDS}
       APP_MODE: ${APP_MODE}
       NOTIFY_CHANNEL_ID: ${NOTIFY_CHANNEL_ID}
+      RACING_DB_DSN: "${DBUSER}:${DBPASSWORD}@tcp(${DBHOST}:3306)/sfs?parseTime=true"
     networks:
       - app-internal-network
     deploy:
