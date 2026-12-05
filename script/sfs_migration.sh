@@ -33,6 +33,39 @@ sfs_assert_no_job() {
   fi
 }
 
+# Resolve the digest reported by the successful pull, not the mutable local tag.
+sfs_pull_digest() {
+  local ref=$1 output digest
+  output=$(docker pull --platform linux/amd64 "$ref") || return 1
+  digest=$(sed -n 's/^Digest: \(sha256:[0-9a-f]\{64\}\)$/\1/p' <<< "$output")
+  [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]] ||
+    { sfs_error "Cannot resolve a single digest for $ref."; return 1; }
+  printf '%s\n' "$digest"
+}
+
+sfs_resolve_release() {
+  local package=ghcr.io/feato-org/support-feato-system
+  local bot_digest version formal_digest migration_digest
+  if [[ -n "${SFS_IMAGE:-}" || -n "${SFS_MIGRATION_IMAGE:-}" ]]; then
+    [[ -n "${SFS_IMAGE:-}" && -n "${SFS_MIGRATION_IMAGE:-}" ]] ||
+      { sfs_error 'For an explicit version override, set both SFS_IMAGE and SFS_MIGRATION_IMAGE.'; return 1; }
+  else
+    bot_digest=$(sfs_pull_digest "$package:main") || return 1
+    version=$(docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.version"}}' "$package@$bot_digest") || return 1
+    [[ "$version" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}\.[1-9][0-9]*$ ]] ||
+      { sfs_error 'main does not identify a formal SFS release with a migration image.'; return 1; }
+    formal_digest=$(sfs_pull_digest "$package:$version") || return 1
+    [[ "$formal_digest" == "$bot_digest" ]] ||
+      { sfs_error 'main and the formal Bot version do not reference the same digest.'; return 1; }
+    migration_digest=$(sfs_pull_digest "$package:migration-$version") || return 1
+    SFS_IMAGE="$package:$version@$bot_digest"
+    SFS_MIGRATION_IMAGE="$package:migration-$version@$migration_digest"
+  fi
+  sfs_validate_release || return 1
+  export SFS_IMAGE SFS_MIGRATION_IMAGE
+  printf 'SFS release resolved: %s\nMigration image: %s\n' "$SFS_IMAGE" "$SFS_MIGRATION_IMAGE"
+}
+
 sfs_validate_release() {
   local package='ghcr.io/feato-org/support-feato-system'
   local bot=${SFS_IMAGE:-} migrator=${SFS_MIGRATION_IMAGE:-}
@@ -281,5 +314,6 @@ if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
   [[ "$(docker info --format '{{.Swarm.ControlAvailable}}')" == true ]] ||
     { sfs_error 'Run on the designated Swarm manager.'; exit 1; }
   sfs_lock
+  sfs_resolve_release
   sfs_run_migration "$1"
 fi
