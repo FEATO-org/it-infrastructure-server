@@ -2,7 +2,23 @@
 
 提供された58件版から LesRaisins Tactical Equipements を除き Bad Mobs を追加した `manifest.json` は Minecraft 1.20.1 / Forge 47.4.28 と追加 Mod と Curios For Ammo Box を含む CurseForge project ID / file ID を固定する。Frontline 2.0.0 は CurseForge manifest 外で固定する。追加分の依存・保留理由・未検証事項は [調査と受入条件](ADDITIONAL_MODS.md) を参照。`modlist.html` は従来の一覧で、Ammo Box 追加分は含まない。Zoe Isn't Cyberpunk は manifest と一覧から削除済み。共有 URL は取得元に使わない。
 
-## 宇宙開発 Mod の入れ替えと ShinColle-kai 1.3.0
+## Creating Space 1.7.21 への切り戻し候補（2026-12-05、検証前）
+
+**この候補は隔離環境で受入条件を満たすまでマージ・本番適用しない。** v1.0.2 の本番起動ログでは `GoldMachinery120Port` が Dedicated Server 上でクライアント専用 `RenderType` を参照し、31件中0件の登録となった。欠損したブロックIDにより `minecraft:mineable/pickaxe`、`minecraft:mineable/axe`、`create:wrench_pickup`、`creatingspace:acid_rain_immune` のタグ構築が失敗した。起動成功だけでは受入不可。
+
+- 共通 manifest の Creating Space Unofficial Expansion 1.0.2 (1815597:9941379) を、入れ替え前の [Creating Space 1.7.21](https://www.curseforge.com/minecraft/mc-mods/create-creating-space/files/8640738) (858897:8640738) に戻す候補。両側とも同じ版を使う。以前の記録の SHA-256 は `1e2f527976cbac9e965adaca6dbc75790341f21dcdf087205748bcc55003e466`。今回の再取得・照合・起動は未実施（CDNの名前解決失敗）。
+- Expansion 向け Astrocraft (1815635:9941406) を共通 manifest から除く。元版への適用は未確認。Connector と Forgified Fabric API は他の Mod の依存を再検証していないため今回維持する。Create、Forge、ShinColle-kai、その他の Mod、JVM、設定、Compose は変更しない。
+- v1.0.2 には旧版にない Dimension ID が17件あり、既存 Mars の定義も異なる。新版ワールドから旧版への移行は保証されない。新版で追加した設備、アイテム、Dimension、プレイヤーの位置や保存データの欠落があり得る。新規・既存ワールド双方で検証する。
+- Forge のタグ `remove` は欠損した必須参照そのものを取り除くとは限らない。Forge 1.20.1 の [TagLoader patch](https://github.com/MinecraftForge/MinecraftForge/blob/1.20.1/patches/minecraft/net/minecraft/tags/TagLoader.java.patch) では元の解決失敗が蓄積される。共通タグの全面置換、レジストリ強制変換、JARへの未検証バイナリ改変は行わない。根本修正は Mod 側の共通登録とクライアント専用描画の分離が必要。
+
+### 受入条件（すべて未検証）
+
+1. 本番を操作せず、停止時に取得した整合済みの全 Volume バックアップを隔離環境へ復元する。入れ替え前のバックアップも保全する。まず空の隔離ワールドで公式JARを取得し、SHA-256、Mod ID、必須依存、重複JARの有無を確認する。Auto CurseForge の管理状態を確認し、対象の新版 JAR とクライアント側の Expansion 向け Astrocraft の残存をチェックする。
+2. 新規ワールドで Forge の起動、上記4タグの欠損エラー解消、適正ツールによる採掘・Create レンチ回収、旧版設備・ロケット・Dimension を確認する。
+3. 最新ワールドの隔離コピーでレジストリ・全 Dimension・プレイヤー位置・設備・アイテム・ロケットの保存状態を照合する。欠落、強制確認要求、データ破損、重大な機能低下があれば中止する。新版追加コンテンツを自動削除して進めない。対応クライアントの接続・表示・保存・再起動を確認する。
+4. 安全な互換性を確認できない場合はこの切り戻しを採用せず、現行版の上流修正版を優先する。適用時はユーザー承認、正常停止、適用直前の整合バックアップ、クライアント同時切替を必須とする。障害時は変更後の Volume を別途保全し、適用前の構成 revision と対応する Volume・クライアントを復元する。JARだけを戻して復旧完了としない。
+
+## 宇宙開発 Mod の入れ替えと ShinColle-kai 1.3.0（前回の導入記録）
 
 Minecraft 1.20.1 / Forge 47.4.28 / Java 17 を維持する。以下を共通 manifest に固定し、従来の Creating Space 1.7.21（858897 / 8640738）を除外する。深これ改の更新元は 1.1.0（1683061 / 9591104）。
 
