@@ -34,7 +34,24 @@ case "$1 $2" in
 
   "config create") [[ "$3" == --template-driver && "$4" == golang ]] ;;
   "network inspect"|"secret inspect") exit 0 ;;
-  "compose --file"|"stack config"|"stack services") exit 0 ;;
+  "compose --file"|"stack config"|"stack services"|"pull --platform"|"service inspect") exit 0 ;;
+  "service ls") printf '%s\\n' system_mariadb ;;
+  "image inspect")
+    printf '%s' "https://github.com/FEATO-org/support-feato-system 2026-12-05.1 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    if [[ "$4" == *io.feato.sfs.component* ]]; then
+      printf '%s' " migration bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    fi
+    printf '\\n' ;;
+  "service create") echo jobid ;;
+  "service ps") echo taskid ;;
+  "inspect --type")
+    case "$5" in
+      *ExitCode*) echo 0 ;;
+      *State*) echo complete ;;
+      *) exit 2 ;;
+    esac ;;
+  "service logs") printf '%s\\n' 'revision=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa schema_sha256=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb tool=v0.17.11 database=sfs' 'schema_diff=empty' ;;
+  "service rm") exit 0 ;;
   "stack deploy") printf '%s\\n' "$FORGE_JVM_SCRAPE_NODE_ID" >> "$TEST_TRACE" ;;
   *) exit 2 ;;
 esac
@@ -45,9 +62,12 @@ esac
                 'DISCORD_TOKEN', 'GUILD_IDS', 'APP_MODE', 'NOTIFY_CHANNEL_ID',
                 'NOTIFY_WEBHOOK_URL', 'ERROR_WEBHOOK_URL', 'LOKI_USER_ID',
                 'PROM_USER_ID', 'GRAFANA_API_KEY', 'TLS_FULLCHAIN_SECRET',
-                'TLS_PRIVATE_KEY_SECRET', 'CONFIG_VERSION')})
+                'TLS_PRIVATE_KEY_SECRET', 'CONFIG_VERSION', 'DBPASSWORD')})
             env.update(PATH=str(path) + os.pathsep + env['PATH'], TEST_NODES=nodes,
                        TEST_TRACE=str(path / 'trace'), ENV_FILE=str(path / 'missing'),
+                       SFS_DEPLOY_LOCK_FILE=str(path / 'lock'), SFS_MIGRATION_DB_USER='sfs_migration',
+                       SFS_IMAGE='ghcr.io/feato-org/support-feato-system:2026-12-05.1@sha256:' + 'c' * 64,
+                       SFS_MIGRATION_IMAGE='ghcr.io/feato-org/support-feato-system:migration-2026-12-05.1@sha256:' + 'd' * 64,
                        TLS_STATE_FILE=str(path / 'missing'))
             if existing_config is not None:
                 env['TEST_CONFIG_B64'] = base64.b64encode(existing_config).decode()
