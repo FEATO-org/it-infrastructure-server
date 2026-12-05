@@ -14,9 +14,12 @@ services:
       GUILD_IDS: ${GUILD_IDS}
       APP_MODE: ${APP_MODE}
       NOTIFY_CHANNEL_ID: ${NOTIFY_CHANNEL_ID}
-      RACING_DB_DSN: "${DBUSER}:${DBPASSWORD}@tcp(${DBHOST}:3306)/sfs?parseTime=true"
+      DBUSER: ${MARIADB_USER:-app}
+      DBPASSWORD: ${DBPASSWORD:?DBPASSWORD is required}
+      DBHOST: system_mariadb:3306
     networks:
       - app-internal-network
+      - database-network
     deploy:
       replicas: 1
       update_config:
