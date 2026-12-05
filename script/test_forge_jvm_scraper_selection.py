@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class ScraperSelectionTest(unittest.TestCase):
-    def run_deploy(self, nodes, selected=None, existing_config=None, node_list_fails=False, migration_state='complete', migration_exists=False, mismatch=False, migration_diff=False, backup_fails=False):
+    def run_deploy(self, nodes, selected=None, existing_config=None, node_list_fails=False, migration_state='complete', migration_exists=False, mismatch=False, migration_diff=False, backup_fails=False, image_override=False, main_mismatch=False):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp)
             docker = path / 'docker'
@@ -34,11 +34,28 @@ case "$1 $2" in
 
   "config create") [[ "$3" == --template-driver && "$4" == golang ]] ;;
   "network inspect"|"secret inspect") exit 0 ;;
-  "compose --file"|"stack config"|"stack services"|"pull --platform") exit 0 ;;
+  "compose --file"|"stack config"|"stack services") exit 0 ;;
+  "pull --platform")
+    case "$4" in
+      *:main) echo "Digest: sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc" ;;
+      *:migration-2026-12-05.1) echo "Digest: sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd" ;;
+      *:2026-12-05.1)
+        if [[ "$TEST_MAIN_MISMATCH" == 1 ]]; then
+          echo "Digest: sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+        else
+          echo "Digest: sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+        fi ;;
+      *@sha256:*) exit 0 ;;
+      *) exit 2 ;;
+    esac ;;
   "service inspect")
     if [[ "${3:-}" == --format && "$4" == *ContainerSpec.Image* ]]; then echo "mariadb:13.0.2@sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"; fi ;;
   "service ls") [[ "$TEST_MIGRATION_EXISTS" != 1 ]] || echo feato-sfs-migration; printf '%s\\n' system_mariadb ;;
   "image inspect")
+    if [[ "$4" == '{{index .Config.Labels "org.opencontainers.image.version"}}' ]]; then
+      echo 2026-12-05.1
+      exit 0
+    fi
     printf '%s' "https://github.com/FEATO-org/support-feato-system 2026-12-05.1 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
     if [[ "$4" == *io.feato.sfs.component* ]]; then
       if [[ "$TEST_MISMATCH" == 1 ]]; then
@@ -102,9 +119,13 @@ esac
                        SFS_BACKUP_DIR=str(path / 'backups'), TEST_JOB_MODE=str(path / 'mode'),
                        TEST_APPLIED=str(path / 'applied'), TEST_MODES=str(path / 'modes'),
                        TEST_DIFF='1' if migration_diff else '0', TEST_BACKUP_FAILS='1' if backup_fails else '0',
-                       SFS_IMAGE='ghcr.io/feato-org/support-feato-system:2026-12-05.1@sha256:' + 'c' * 64,
-                       SFS_MIGRATION_IMAGE='ghcr.io/feato-org/support-feato-system:migration-2026-12-05.1@sha256:' + 'd' * 64,
                        TLS_STATE_FILE=str(path / 'missing'))
+            env.pop('SFS_IMAGE', None)
+            env.pop('SFS_MIGRATION_IMAGE', None)
+            env['TEST_MAIN_MISMATCH'] = '1' if main_mismatch else '0'
+            if image_override:
+                env['SFS_IMAGE'] = 'ghcr.io/feato-org/support-feato-system:2026-12-05.1@sha256:' + 'c' * 64
+                env['SFS_MIGRATION_IMAGE'] = 'ghcr.io/feato-org/support-feato-system:migration-2026-12-05.1@sha256:' + 'd' * 64
             if existing_config is not None:
                 env['TEST_CONFIG_B64'] = base64.b64encode(existing_config).decode()
             else:
@@ -172,6 +193,17 @@ esac
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(self.job_modes, ['plan', 'backup', 'plan', 'apply', 'verify'])
         self.assertEqual(trace, ['node-a'] * 3)
+
+    def test_explicit_image_override_remains_supported(self):
+        result, trace = self.run_deploy('node-a\n', image_override=True, main_mismatch=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(trace, ['node-a'] * 3)
+
+    def test_main_and_formal_digest_mismatch_prevents_deploy(self):
+        result, trace = self.run_deploy('node-a\n', main_mismatch=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(trace, [])
+        self.assertEqual(self.job_modes, [])
 
     def test_missing_backup_prevents_apply_and_deploy(self):
         result, trace = self.run_deploy('node-a\n', migration_diff=True, backup_fails=True)
