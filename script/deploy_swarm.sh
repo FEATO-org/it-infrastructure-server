@@ -45,7 +45,14 @@ if [[ "$(docker info --format '{{.Swarm.ControlAvailable}}')" != "true" ]]; then
   exit 1
 fi
 
+source "${SCRIPT_DIR}/sfs_migration.sh"
+sfs_lock
+
 required_variables=(
+  DBPASSWORD
+  SFS_IMAGE
+  SFS_MIGRATION_IMAGE
+  SFS_MIGRATION_DB_USER
   DISCORD_TOKEN
   GUILD_IDS
   APP_MODE
@@ -152,6 +159,9 @@ for stack_file in \
   docker compose --file "${stack_file}" config --quiet
   docker stack config --compose-file "${stack_file}" >/dev/null
 done
+
+# Never change stacks before the target SFS schema is confirmed.
+sfs_run_migration verify
 
 docker stack deploy \
   --compose-file "${REPO_ROOT}/deploys/infra/compose.yml" \
