@@ -101,6 +101,27 @@ sfs_validate_release() {
   SFS_TARGET_SCHEMA=$schema
 }
 
+# docker stack config can succeed even when interpolation corrupts an image.
+# Inspect only the SFS image in the rendered YAML; never print the config.
+sfs_validate_stack_image() {
+  local stack_file=$1
+  if ! docker stack config --compose-file "$stack_file" | awk '
+    /^  sfs-discord-server:[[:space:]]*$/ { inside=1; next }
+    /^  [^[:space:]]/ { inside=0 }
+    /^[^[:space:]]/ { inside=0 }
+    inside && /^    image:/ {
+      count++
+      value=$0
+      sub(/^    image:[[:space:]]*/, "", value)
+      if (value == ENVIRON["SFS_IMAGE"]) matches++
+    }
+    END { exit !(count == 1 && matches == 1 && ENVIRON["SFS_IMAGE"] != "") }
+  '; then
+    sfs_error 'Expanded Swarm SFS image does not match the resolved digest; refusing migration and deployment.'
+    return 1
+  fi
+}
+
 sfs_assert_writers_stopped() {
   local rc replicas tasks task state
   if sfs_service_exists app_sfs-discord-server; then
