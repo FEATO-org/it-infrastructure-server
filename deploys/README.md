@@ -147,6 +147,15 @@ sudo -E TLS_STATE_FILE=/var/lib/swarm-certbot/swarm-secrets.env \
 `system`の順で更新します。初回構築時は、上記のとおりLuckPerms DBを準備してから
 `app`を更新してください。
 
+### SFSのDBマイグレーションと正式版固定
+
+SFSのmainタグから正式Bot・Migrationイメージを自動解決します。通常はイメージ指定とバックアップ保存先の.env設定は不要です。
+[専用運用手順](sfs-migration.md)に従ってDBを準備してください。
+通常のdeploy_swarm.shはStack更新前にスキーマのplanを実行し、差分があれば
+Bot停止・バックアップ・全生成DDLの自動apply・verifyを行います。失敗時は停止します。
+導入前にSFS側の正式公開、DB権限、Secretを揃える必要があります。
+初回のMariaDB準備は先行して行います。Portainerの直接更新ではこのゲートは実行されません。
+
 ### メトリクス使用量
 
 Grafana Cloudのactive seriesとDPMを抑えるため、Fluent Bitのメトリクス取得間隔は
@@ -238,3 +247,49 @@ systemctl list-timers swarm-certbot-renew.timer
 ### Forge JVM 監視
 
 Forge の Agent と既存 global `system_fluent-bit` は暗号化外部 overlay `forge-jvm-monitoring-network` を共有する。`deploy_swarm.sh` は stack より先にネットワークを作成し、`minecraft-data=true` のノードから JVM 収集ノードを一つ選ぶ。1台の場合は自動選択し、複数の場合は `FORGE_JVM_SCRAPE_NODE_ID` に完全な node ID を指定する。Swarm templated config を `CONFIG_VERSION` で管理し、選択ノードの Fluent Bit だけが JVM を Scrape する。他ノードも従来の収集を継続する。新規ネットワークは attachable にしない。既存の同名ネットワークがある場合、スクリプトは設定を変更しないため、事前に overlay・暗号化・接続先を確認する。9404 は host/ingress に公開しない。Forge は Fluent Bit の DNS と経路から専用ネットワークの IP を特定して bind する。特定できない場合は JMX Agent を無効にして起動を続行し、引数を安全に修正できない場合は起動を中止する。手順、Grafana 確認、容量とロールバックは [Forge 性能運用](../minecraft/forge/PERFORMANCE.md#forge-jvm-監視) を参照。隔離単一ノード Swarm の仮サーバーでは overlay DNS とネットワーク別到達性を確認した。実 Forge、複数ノード、Grafana Cloud 受信は未確認。
+
+
+### DockerコンテナイベントのDiscord通知
+
+各ノードの既存global Fluent Bit 5.2.0が `docker_events` でローカルのDocker Engineに接続し、
+既存の通常・エラーWebhookへ通知します。追加コンテナ、公開ポート、Webhook、Volumeは不要です。
+`/host/root/run/docker.sock` は既存のホストルートmount経由で参照します。
+全ノードで当該パスのsocketが見え、Fluent Bitの実行ユーザーが接続可能であることを
+本番デプロイ前に確認してください。接続できない場合は入力初期化が失敗し既存ログ収集にも
+影響し得るため、適用しないでください。rootのread-only mountはDocker APIの書込み権限を
+制限しません。今回新規socket mountは追加していませんが、既存権限のリスクは残ります。
+
+通知はサービス名（非Swarmはコンテナ名）、ノード名、コンテナID先頭12桁、イベント時刻（JST）、
+APP_MODEを共通表示します。終了はexitCodeと直前5分のOOM・killシグナル、観測したhealth状態を
+組み合わせます。Exit 137だけではOOMと断定しません。SIGTERM/SIGKILLの順は停止タイムアウトの
+可能性であり、管理者操作・更新・再配置を厳密に区別するものではありません。OOM発生そのものと
+終了は別イベントなので、即時OOM通知と終了理由付き通知の双方が届くことがあります。
+healthy（初回を含む）・unhealthyの状態変化も通知します。
+
+再起動ループは同一ノード内でサービスID＋スロット（GlobalはノードID相当）、または
+非Swarm・識別不能時はコンテナID単位で、直近5分の異常終了3回かつその間にstartを観測した
+場合に検知します。検知後は通常のstartと異常終了の個別通知を抑え、異常終了イベントを
+受けた時点で前回のループ通知から5分以上なら継続通知します。OOM、OOM後の終了、
+health状態変化は個別通知を維持します。正常終了や異常終了が5分以上途絶えた後の
+次のイベントでループ状態を解除しますが、復旧通知・定期タイマー・タスク稼働確認は行いません。
+ノードをまたぐ再配置、Fluent Bit再起動、イベント欠落、コンテナ生成前のタスク失敗、正常終了の
+再起動ループはこの判定では保証しません。状態はメモリ内で各2048件・非活動24時間を上限とします。
+
+5.2.0のdocker_eventsは任意サイズのsocket readを1レコードとして出力するため、
+生の受信データをLuaで改行単位に復元し、JSON parserを後段に置きます。最大1 MiBを
+超える未完行は破棄します。プラグインは接続直後の受信データを破棄する実装で、
+再接続時のイベント再生や完全な取りこぼし防止はできません。再接続は5秒間隔で
+最大720回（約1時間）、入力・rewrite emitterはfilesystem bufferingを使います。
+HTTP出力は既存の5回retryとTLS検証を維持します。Lokiへの新規イベント保存は今回行いません。
+監視ノードやDocker daemon自体の停止は既存Grafana Cloudで補完してください。
+
+適用前の検証:
+- `lua fluentbit/test-docker-events.lua` で分類・分割・通知・ループのfixtureを確認。
+- 対象イメージで設定のdry-run、実際のsocket接続と連続イベントの収集を検証する。
+- 隔離環境で正常終了、非0終了、SIGTERM、OOM、health状態変化、異なるレプリカ、
+  Swarmタスクの再作成を試し、通知先・識別情報・3回閾値・通知抑制を確認する。
+- 既存Minecraftログ通知とGrafanaへのログ・メトリクス送信が継続することを確認する。
+- 適用後は `docker service logs --since 10m system_fluent-bit` で入力初期化・再接続・HTTP出力
+  エラーを確認する。Webhookの秘密値を共有しない。問題時は変更前のConfig/Composeへ戻す。
+
+静的な設定・Lua実装とfixtureの追加であり、実際のSwarm・Discordへの通知は未検証です。

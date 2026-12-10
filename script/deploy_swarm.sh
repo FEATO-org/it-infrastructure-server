@@ -45,7 +45,12 @@ if [[ "$(docker info --format '{{.Swarm.ControlAvailable}}')" != "true" ]]; then
   exit 1
 fi
 
+source "${SCRIPT_DIR}/sfs_migration.sh"
+sfs_lock
+
 required_variables=(
+  DBPASSWORD
+  SFS_MIGRATION_DB_USER
   DISCORD_TOKEN
   GUILD_IDS
   APP_MODE
@@ -145,13 +150,22 @@ for secret_name in "${required_secrets[@]}"; do
   fi
 done
 
+sfs_resolve_release
+
 for stack_file in \
   "${REPO_ROOT}/deploys/app/compose.yml" \
   "${REPO_ROOT}/deploys/system/compose.yml" \
   "${REPO_ROOT}/deploys/infra/compose.yml"; do
   docker compose --file "${stack_file}" config --quiet
-  docker stack config --compose-file "${stack_file}" >/dev/null
+  if [[ "${stack_file}" == "${REPO_ROOT}/deploys/app/compose.yml" ]]; then
+    sfs_validate_stack_image "${stack_file}"
+  else
+    docker stack config --compose-file "${stack_file}" >/dev/null
+  fi
 done
+
+# Reconcile the pinned SFS schema before updating stacks. Fail closed.
+sfs_auto_migrate
 
 docker stack deploy \
   --compose-file "${REPO_ROOT}/deploys/infra/compose.yml" \

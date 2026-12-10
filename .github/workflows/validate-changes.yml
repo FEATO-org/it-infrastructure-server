@@ -28,3 +28,31 @@ jobs:
       - name: Test patchnote tooling
         run: python -m unittest discover -s scripts/patchnotes -p 'test_*.py'
       - run: python scripts/patchnotes/validate_changes.py
+      - name: Validate SFS deployment scripts
+        run: |
+          bash -n script/sfs_migration.sh
+          bash -n script/deploy_swarm.sh
+          python -m unittest discover -s script -p test_forge_jvm_scraper_selection.py
+
+      - name: Verify actual Docker Stack SFS interpolation
+        env:
+          SFS_IMAGE: ghcr.io/feato-org/support-feato-system:2026-12-06.1@sha256:bc1b9324c92508e8a096c5300a220495f483ca3a2b14f1f239aaa37f38300cc6
+          DBPASSWORD: dummy-test-password
+          DISCORD_TOKEN: dummy
+          GUILD_IDS: dummy
+          APP_MODE: dummy
+          NOTIFY_CHANNEL_ID: dummy
+        run: |
+          source script/sfs_migration.sh
+          docker compose --file deploys/app/compose.yml config --quiet
+          sfs_validate_stack_image deploys/app/compose.yml
+          docker stack config --compose-file deploys/app/compose.yml | awk '
+            /^  sfs-discord-server:[[:space:]]*$/ { inside=1; next }
+            /^  [^[:space:]]/ { inside=0 }
+            /^[^[:space:]]/ { inside=0 }
+            inside && /^      DBPASSWORD:/ {
+              count++
+              if ($0 == "      DBPASSWORD: " ENVIRON["DBPASSWORD"]) matches++
+            }
+            END { exit !(count == 1 && matches == 1) }
+          '

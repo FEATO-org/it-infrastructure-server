@@ -28,7 +28,7 @@ cloudflared 2026.11.2（リリース 11-23 13:10:20、イメージ 11-23 13:18:3
 ## 据え置き・保留
 
 - **MariaDB 13.0.2** を継続。13.1.2 は異なるリリース系列で、正式リリースの 11-21 17:19:10 UTC から120時間未満。公式 Docker Hub の `13.1.2` は確認時点で取得先が 404。13.1.1 は RC。DB 移行と永続形式は系列移行を行う際の検証対象とする。[13.1.2](https://github.com/MariaDB/server/releases/tag/mariadb-13.1.2) · [公式イメージ](https://hub.docker.com/_/mariadb/tags?name=13.1)
-- **SFS Discord Server** は `ghcr.io/feato-org/support-feato-system:main` を継続。可変タグのため、再取得時に同一イメージを再現するには事前に稼働中 Digest を控える必要がある。
+- **SFS Discord Server** は従来どおり `main` タグから最新版を取得し、デプロイスクリプト内で正式CalVerとBot/Migrationのdigestを自動解決・固定する。両イメージ指定は任意。正式公開版・digestはSFS側PR #57のリリース後に確定する。詳細は [SFS DB移行](sfs-migration.md)。
 - **Minecraft Proxy / Paper / Forge** は CVE-2026-114938 の修正済み Java とイメージの120時間条件を同時に満たす候補がないため保留。Velocity 4.3.1 build 45、Paper 26.2 と `replicas: 0`、Forge 1.20.1 / 47.4.28、Plugin・Mod・JVM と接続設定は現行を使用する。Java の確認結果を以下に記録する。[Adoptium の修正案内](https://adoptium.net/news/2026/11/temurin-november-2026-cspu-java4shell/) · [Oracle のアドバイザリ](https://www.oracle.com/security-alerts/cspunov2026.html#AppendixJAVA) · [Oracle GraalVM 25 の更新情報](https://docs.oracle.com/en/graalvm/jdk/25/docs/release-notes/)
 
 | 対象 | 120時間経過済みの検証候補と Java 実測 | 新しい候補と判断 |
@@ -285,7 +285,7 @@ GitHub Release採用品は`releases/latest`の`prerelease=false`を確認して�
 Docker HubでMariaDB・nginx・Portainer・itzgの採用タグの存在も確認しました。
 Java 25の要件: https://docs.papermc.io/paper/getting-started/
 
-独自Bot `support-feato-system` は公開Releaseがないため既存の`main`を維持しています。
+独自Bot `support-feato-system` の当時の構成は `main`。現行の固定版運用への移行は [SFS DB移行](sfs-migration.md) を参照。
 Velocity、Geyser、Floodgateは既存の公式イメージ取得方式を維持します。
 Pluginのstable分類、26.2対応表、Java要件は下記で別々に記録します。
 
