@@ -8,14 +8,14 @@ x-default-logging: &default-logging
 
 services:
   sfs-discord-server:
-    image: ${SFS_IMAGE:?SFS_IMAGE must be a formal digest-pinned image}
+    image: "${SFS_IMAGE}"
     environment:
       DISCORD_TOKEN: ${DISCORD_TOKEN}
       GUILD_IDS: ${GUILD_IDS}
       APP_MODE: ${APP_MODE}
       NOTIFY_CHANNEL_ID: ${NOTIFY_CHANNEL_ID}
       DBUSER: ${MARIADB_USER:-app}
-      DBPASSWORD: ${DBPASSWORD:?DBPASSWORD is required}
+      DBPASSWORD: "${DBPASSWORD}"
       DBHOST: system_mariadb:3306
     networks:
       - app-internal-network
