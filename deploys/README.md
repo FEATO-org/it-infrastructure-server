@@ -252,7 +252,9 @@ Forge の Agent と既存 global `system_fluent-bit` は暗号化外部 overlay 
 ### DockerコンテナイベントのDiscord通知
 
 各ノードの既存global Fluent Bit 5.2.0が `docker_events` でローカルのDocker Engineに接続し、
-既存の通常・エラーWebhookへ通知します。追加コンテナ、公開ポート、Webhook、Volumeは不要です。
+コンテナイベントの通知は重要度にかかわらず既存の `ERROR_WEBHOOK_URL` に統一します。
+Minecraftログの通常通知は引き続き `NOTIFY_WEBHOOK_URL`、エラー通知は `ERROR_WEBHOOK_URL` を使用します。
+追加コンテナ、公開ポート、Webhook、Volumeは不要です。
 `/host/root/run/docker.sock` は既存のホストルートmount経由で参照します。
 全ノードで当該パスのsocketが見え、Fluent Bitの実行ユーザーが接続可能であることを
 本番デプロイ前に確認してください。接続できない場合は入力初期化が失敗し既存ログ収集にも
